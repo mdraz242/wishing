@@ -1,10 +1,22 @@
 /**
- * Approved normalized variations for the special recipient.
- * All whitespace and punctuation are stripped after lowercasing and trimming.
+ * Approved normalized variations for the special recipient (first-name based,
+ * plus full-name combinations).
  */
-const APPROVED_NORMALIZED_NAMES = new Set([
+const SPECIAL_VISITOR_VARIANTS = [
   'vansi',
   'vanshi',
+  'vansii',
+  'vanshii',
+  'vanshee',
+  'vansee',
+  'vansy',
+  'vanshy',
+  'vnshi',
+  'vnsi',
+]
+
+const APPROVED_NORMALIZED_NAMES = new Set([
+  ...SPECIAL_VISITOR_VARIANTS,
   'vansinainal',
   'vanshinainal',
   'vansin',
@@ -148,31 +160,46 @@ export function normalizeVisitorName(rawInput) {
     .replace(/[^a-z0-9]/g, '')
 }
 
+function extractFirstName(rawInput) {
+  if (typeof rawInput !== 'string') return ''
+
+  return (
+    rawInput
+      .toLowerCase()
+      .trim()
+      .normalize('NFKD')
+      .replace(/^[^a-z]+/, '')
+      .split(/[\s._-]+/)[0]
+      ?.replace(/[^a-z]/g, '') ?? ''
+  )
+}
+
 /**
- * Returns true only if the input matches one of the approved variations
- * of the special person's name.
+ * Returns true if the input matches the special person's first name
+ * (ignoring any last name) or an approved variation/close spelling.
  */
 export function isSpecialVisitor(rawInput) {
   const normalized = normalizeVisitorName(rawInput)
   if (!normalized) return false
-  return APPROVED_NORMALIZED_NAMES.has(normalized)
+  if (APPROVED_NORMALIZED_NAMES.has(normalized)) return true
+
+  const firstToken = extractFirstName(rawInput)
+  if (!firstToken || firstToken.length < 4) return false
+  if (APPROVED_NORMALIZED_NAMES.has(firstToken)) return true
+
+  if (firstToken[0] !== 'v') return false
+  return SPECIAL_VISITOR_VARIANTS.some(
+    (variant) => levenshtein(firstToken, variant) <= 1,
+  )
 }
 
 /**
  * Extracts the first name (ignoring any last name) and matches against
- * the 5 close friends with spelling-variation tolerance.
+ * the 6 close friends with spelling-variation tolerance.
  * Returns the canonical friend name or null.
  */
 export function matchCloseFriend(rawInput) {
-  if (typeof rawInput !== 'string') return null
-
-  const firstToken = rawInput
-    .toLowerCase()
-    .trim()
-    .normalize('NFKD')
-    .split(/[\s._-]+/)[0]
-    ?.replace(/[^a-z]/g, '')
-
+  const firstToken = extractFirstName(rawInput)
   if (!firstToken || firstToken.length < 3) return null
 
   // 1. Exact variant match
@@ -187,6 +214,9 @@ export function matchCloseFriend(rawInput) {
     const base = friend.canonical.toLowerCase()
     if (firstToken[0] !== base[0]) continue
     if (levenshtein(firstToken, base) <= friend.maxDistance) {
+      return friend.canonical
+    }
+    if (friend.variants.some((variant) => levenshtein(firstToken, variant) <= 1)) {
       return friend.canonical
     }
   }

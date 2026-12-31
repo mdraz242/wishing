@@ -92,19 +92,6 @@ export default function BestieMessage({ friendName, onTryAnother }) {
           )}
         </motion.p>
 
-        {friendName === 'Ansul' && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.35, duration: 0.45 }}
-            className="mt-4"
-          >
-            <p className="rounded-2xl bg-[#FFF8F0]/80 px-4 py-2.5 text-sm sm:text-base font-medium text-[#B83260] shadow-sm border border-[#EFA3B8]/40">
-              P.S. Happy New Year from my side to <span className="font-semibold">Riya</span>! 🎉❤️
-            </p>
-          </motion.div>
-        )}
-
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

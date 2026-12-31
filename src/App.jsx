@@ -3,11 +3,14 @@ import { AnimatePresence } from 'framer-motion'
 import NameEntry from './components/NameEntry'
 import BestieMessage from './components/BestieMessage'
 import SpecialSurprise from './components/SpecialSurprise'
+import FriendGreeting from './components/FriendGreeting'
 import PetalAnimation from './components/PetalAnimation'
 import { isSpecialVisitor, matchCloseFriend } from './utils/nameMatcher'
 
+const GREETING_FRIENDS = new Set(['Divya', 'Aarti', 'Mayur', 'Ansul', 'Anamika', 'Udipta'])
+
 export default function App() {
-  const [screen, setScreen] = useState('entry') // 'entry' | 'bestie' | 'special'
+  const [screen, setScreen] = useState('entry') // 'entry' | 'bestie' | 'friend-greeting' | 'special'
   const [matchedFriend, setMatchedFriend] = useState(null)
 
   const handleNameSubmit = (rawName) => {
@@ -15,8 +18,9 @@ export default function App() {
       setMatchedFriend(null)
       setScreen('special')
     } else {
-      setMatchedFriend(matchCloseFriend(rawName))
-      setScreen('bestie')
+      const friend = matchCloseFriend(rawName)
+      setMatchedFriend(friend)
+      setScreen(GREETING_FRIENDS.has(friend) ? 'friend-greeting' : 'bestie')
     }
   }
 
@@ -53,8 +57,8 @@ export default function App() {
 
       {/* Floating petals & sparkles */}
       <PetalAnimation
-        variant={isSpecial ? 'romantic' : screen === 'bestie' ? 'playful' : 'landing'}
-        density={isSpecial ? 'rich' : 'normal'}
+        variant={isSpecial ? 'romantic' : screen === 'entry' ? 'landing' : 'playful'}
+        density={isSpecial || screen === 'friend-greeting' ? 'rich' : 'normal'}
       />
 
       {/* Main Content */}
@@ -68,6 +72,16 @@ export default function App() {
               key="bestie"
               friendName={matchedFriend}
               onTryAnother={() => {
+                setMatchedFriend(null)
+                setScreen('entry')
+              }}
+            />
+          )}
+          {screen === 'friend-greeting' && (
+            <FriendGreeting
+              key="friend-greeting"
+              friendName={matchedFriend}
+              onBack={() => {
                 setMatchedFriend(null)
                 setScreen('entry')
               }}
